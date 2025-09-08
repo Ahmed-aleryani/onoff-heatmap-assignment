@@ -16,7 +16,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -151,5 +154,27 @@ class HeatmapServiceTest {
         CallLog log = new CallLog();
         log.setStatus(status);
         return log;
+    }
+
+    @Test
+    void getAnswerRates_shouldQueryRepositoryOnlyOncePerHour() {
+        // Arrange
+        int startHour = 8;
+        int endHour = 10;
+        // Use a fixed date to prevent test failures due to date changes
+        LocalDate fixedDate = LocalDate.of(2024, 1, 15);
+
+        when(callLogRepository.findAllByStartedAtBetween(any(LocalDateTime.class), any(LocalDateTime.class)))
+            .thenReturn(Collections.emptyList());
+
+        // Act
+        heatmapService.getAnswerRates(fixedDate, 5, startHour, endHour);
+
+        // Assert
+        for (int hour = startHour; hour <= endHour; hour++) {
+            LocalDateTime hStart = fixedDate.atTime(hour, 0);
+            LocalDateTime hEnd = fixedDate.atTime(hour, 59, 59);
+            verify(callLogRepository, times(1)).findAllByStartedAtBetween(eq(hStart), eq(hEnd));
+        }
     }
 } 

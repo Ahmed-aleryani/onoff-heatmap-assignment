@@ -28,10 +28,14 @@ public class HeatmapService {
                 .mapToObj(hour -> {
                     LocalDateTime hStart = date.atTime(hour, 0);
                     LocalDateTime hEnd = date.atTime(hour, 59, 59);
-                    long total = repo.findAllByStartedAtBetween(hStart, hEnd).size();
-                    long answered = repo.findAllByStartedAtBetween(hStart, hEnd).stream()
+
+                    List<com.onoffapp.heatmap.model.CallLog> callsInHour = repo.findAllByStartedAtBetween(hStart, hEnd);
+                    long total = callsInHour.size();
+
+                    long answered = callsInHour.stream()
                             .filter(c -> "ANSWER".equals(c.getStatus()))
                             .count();
+
                     double rate = total == 0 ? 0.0 : (answered * 100.0 / total);
                     int shadeNum = ShadeCalculator.calculateShade(rate, numberOfShades);
                     return new AnswerRateDto(hour, answered, total, rate, "Shade" + shadeNum);
